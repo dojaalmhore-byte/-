@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اختبار مهارات الرياضة الجماعية 🏀</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body { font-family: 'Cairo', sans-serif; background: linear-gradient(135deg,#667eea,#764ba2); min-height:100vh; display:flex; justify-content:center; align-items:center; overflow:hidden;}
+.game-container {max-width:600px; width:90%; background:rgba(255,255,255,0.95); backdrop-filter:blur(10px); border-radius:1.5rem; padding:2rem; text-align:center; position:relative;}
+#question {font-size:1.3rem; font-weight:bold; margin-bottom:1rem;}
+.option {display:block; padding:0.5rem 1rem; margin:0.5rem 0; border-radius:0.5rem; cursor:pointer; background:#f0f0f0; transition:0.2s;}
+.option.correct {background:#4ade80; color:white;}
+.option.wrong {background:#f87171; color:white;}
+#timer {height:10px; width:100%; background:#ddd; border-radius:5px; overflow:hidden; margin-bottom:1rem;}
+#timer-bar {height:10px; width:100%; background:#6366f1; transition:width 0.1s linear;}
+#score-display {margin-top:1rem; font-weight:bold;}
+button {padding:0.5rem 1rem; border:none; border-radius:0.5rem; background:#6366f1; color:white; font-weight:600; margin-top:1rem; cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="game-container">
+<h1 class="text-2xl font-bold mb-4">اختبار قياس مهارات الرياضة الجماعية 🏀</h1>
+<div id="question">السؤال سيظهر هنا</div>
+<div id="options"></div>
+<div id="timer"><div id="timer-bar"></div></div>
+<div id="score-display">النقاط: 0</div>
+<button id="restart" style="display:none;">إعادة اللعبة</button>
+</div>
+
+<script>
+// مجموعة الأسئلة كما بعتيها
+const questionsPool = [
+    {q:"في حال خسر الفريق ما أول تصرف تتخذه؟", options:["لوم أعضاء الفريق","تشجيع الفريق بأنه المرة القادمة أفضل","الانهيار والبكاء"], answer:1},
+    {q:"إذا كانت زميلتك في الرياضة الجماعية تحصر اللعب لها وحدها، ماذا تفعلين؟", options:["أدفعها بقوة","أضربها","أبلغ المدربة"], answer:2},
+    {q:"أفضل طريقة لتشجيع زميلك بعد خطأه في اللعب هي؟", options:["السخرية منه","تقديم الدعم والتوجيه","تجاهله"], answer:1},
+    {q:"أثناء التدريب الجماعي، كيف تتصرف عند اختلاف الآراء؟", options:["الصراخ على الفريق","الاستماع والتعاون","الانسحاب"], answer:1},
+    {q:"في حال لم يفهم أحد التمرين، أنت:", options:["تساعده","تتجاهله","تضحك عليه"], answer:0},
+    {q:"عند مشاركة الكرة مع الفريق، تصرفك:", options:["احتفظ بها لنفسك","وزع الكرة بالتساوي","تجاهل الفريق"], answer:1},
+    {q:"كيف تحافظ على الروح الرياضية أثناء اللعب؟", options:["التنافس فقط","التعاون والاحترام","تجاهل القواعد"], answer:1},
+    {q:"إذا ارتكب زميلك خطأً، يجب عليك:", options:["لومه","مساعدته لتصحيح الخطأ","تجاهله"], answer:1},
+    {q:"أفضل طريقة للتواصل مع الفريق أثناء المباراة:", options:["الصراخ","التحدث بهدوء","التجاهل"], answer:1},
+    {q:"لزيادة فعالية الفريق، من المهم:", options:["التنافس الفردي","التعاون والعمل الجماعي","الاعتماد على لاعب واحد"], answer:1},
+    {q:"كيف تتصرف إذا رأيت أحد زملائك متعباً أثناء التدريب؟", options:["تطلب منه الاستراحة","تضغط عليه للاستمرار","تتجاهله"], answer:0},
+    {q:"إذا ارتكبت خطأ أمام الفريق، تصرفك:", options:["الاعتذار ومحاولة تصحيحه","الإنكار","لوم الآخرين"], answer:0},
+    {q:"أثناء التعاون في الفريق، من المهم:", options:["الاستماع للآخرين","التصرف منفرداً","التركيز على الذات فقط"], answer:0},
+    {q:"كيف تتعامل مع زميل لا يشارك بفاعلية؟", options:["توجيهه بلطف","التجاهل","السخرية منه"], answer:0},
+    {q:"أفضل طريقة لحل خلاف أثناء التدريب:", options:["النقاش الهادئ","الصراخ","الانسحاب"], answer:0},
+    {q:"في حال واجهت صعوبة في التمرين:", options:["تطلب المساعدة","تتوقف عن المحاولة","تقلد الآخرين بدون فهم"], answer:0},
+    {q:"إذا نجح الفريق في مهمة صعبة، يجب عليك:", options:["الاحتفال الجماعي","الاحتفال الفردي","تجاهل النجاح"], answer:0},
+    {q:"أفضل تصرف عند فقدان الكرة للفريق:", options:["تشجيع الفريق","لوم الجميع","الانسحاب"], answer:0},
+    {q:"عند العمل الجماعي، من المهم:", options:["مشاركة الأفكار","التجاهل","السيطرة على الجميع"], answer:0},
+    {q:"إذا رأيت زميل يتعب، تصرفك:", options:["تقدمه للمساعدة","تضحك عليه","تتجاهله"], answer:0},
+    {q:"كيف تشجع الفريق أثناء المباراة؟", options:["بكلمات إيجابية","بالسخرية","بالتجاهل"], answer:0},
+    {q:"في حال ارتكب الفريق خطأ متكرر، يجب عليك:", options:["تصحيح الخطأ بهدوء","الصراخ عليهم","الانسحاب"], answer:0},
+    {q:"أفضل طريقة لتحفيز زميل ضعيف:", options:["التشجيع والدعم","اللوم المستمر","التجاهل"], answer:0},
+    {q:"عند مواجهة صعوبة في المهمة الجماعية:", options:["طلب المساعدة","الاستسلام","التصرف منفرداً"], answer:0},
+    {q:"إذا احتاج الفريق لقرار سريع:", options:["التعاون واتخاذ القرار","التردد","الانفصال عن الفريق"], answer:0},
+    {q:"كيف تحافظ على روح الفريق؟", options:["التعاون والتشجيع","التنافس الفردي","التجاهل"], answer:0},
+    {q:"إذا انقطع التواصل بين أعضاء الفريق:", options:["تعزيز التواصل بالحديث","الصمت","اللوم"], answer:0},
+    {q:"في حال قيام أحد بالخطأ المتكرر:", options:["مساعدته على التعلم","اللوم المستمر","تجاهله"], answer:0},
+    {q:"أفضل طريقة للتعامل مع الفريق عند التعب:", options:["تقديم الدعم","التجاهل","الضغط عليهم"], answer:0},
+    {q:"إذا كانت زميلتك تحتفظ بالكرة لنفسها:", options:["تشجيع المشاركة","الانسحاب","تجاهل الموقف"], answer:0},
+    {q:"في حال نجاح الفريق في التمرين:", options:["الاحتفال الجماعي","التجاهل","الاحتفال الفردي"], answer:0}
+];
+
+// اختيار 10 أسئلة عشوائية
+function getRandomQuestions(pool, num=10){
+    let copy = [...pool];
+    let selected = [];
+    for(let i=0;i<num;i++){
+        const idx = Math.floor(Math.random()*copy.length);
+        selected.push(copy[idx]);
+        copy.splice(idx,1);
+    }
+    return selected;
+}
+
+let questions = getRandomQuestions(questionsPool);
+let currentQ = 0;
+let score = 0;
+const questionEl = document.getElementById('question');
+const optionsEl = document.getElementById('options');
+const scoreDisplay = document.getElementById('score-display');
+const restartBtn = document.getElementById('restart');
+const timerBar = document.getElementById('timer-bar');
+let timerInterval;
+let timeLeft = 10;
+
+function startTimer(){
+    timeLeft = 10;
+    timerBar.style.width = '100%';
+    timerInterval = setInterval(()=>{
+        timeLeft -=0.1;
+        if(timeLeft<=0){
+            clearInterval(timerInterval);
+            nextQuestion();
+        }else{
+            timerBar.style.width = (timeLeft/10*100)+'%';
+        }
+    },100);
+}
+
+function showQuestion(){
+    if(currentQ>=questions.length){
+        endGame();
+        return;
+    }
+    const q = questions[current
